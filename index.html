@@ -16,6 +16,7 @@ svg{width:26px;height:26px;fill:currentColor;display:block;margin:auto}
 .in{max-width:1180px;margin:auto;padding-inline:16px}
 #head{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;transition:transform .45s var(--ease)}#head.up{transform:translateY(-100%)}
 #sf{display:flex;gap:10px;align-items:center}#sf h1{font-size:22px;font-weight:800;letter-spacing:-.03em}
+#brand{flex:none;line-height:1.15}#brand small{display:block;margin-top:2px;font-size:11px;color:var(--dim);white-space:nowrap}
 #sf label{flex:1;display:flex;align-items:center;background:var(--up);border-radius:24px;padding-left:16px}#q{flex:1;width:100%;height:46px;border:0;background:none;outline:0}#q::placeholder{color:var(--dim)}#sf label:focus-within{outline:2px solid var(--hot)}
 #sf button{background:var(--hot);border-radius:50%;width:46px;height:46px;color:#fff}
 .row{display:flex;overflow-x:auto;gap:12px;scrollbar-width:none;scroll-snap-type:x proximity;padding-inline:max(16px,calc((100vw - 1148px)/2));scroll-padding-inline:16px}.row::-webkit-scrollbar{display:none}
@@ -39,7 +40,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 #top{width:100%;max-width:540px;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 8px 4px;touch-action:none}#ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}#fav[aria-pressed=true]{color:var(--hot)}
 #stage{flex:1;width:100%;display:grid;place-items:center;container-type:size;overflow:hidden}
 #box{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16;transition:transform .45s var(--ease),opacity .3s}#box{position:relative;--k:1}#box.w{width:min(100cqw,100cqh*16/9);aspect-ratio:16/9}#box iframe{position:absolute;left:0;top:0;width:calc(100%*var(--k));height:calc(100%*var(--k));transform:scale(calc(1/var(--k)));transform-origin:0 0;border:0;display:block}
-#player.clean #top,#player.clean #bar{display:none}/* Ruang kosong di bawah video: sentuh di sini untuk memunculkan tombol */#player.clean #stage{margin-bottom:calc(64px + env(safe-area-inset-bottom));place-items:start center}#top,#bar{animation:show .35s ease}@keyframes show{from{opacity:0}}
+#player.clean #top,#player.clean #bar{display:none}#top,#bar{animation:show .35s ease}@keyframes show{from{opacity:0}}
 #qbox{padding-bottom:6px;animation:show .3s ease}#qbox div{display:flex;gap:8px}#qbox button{flex:1;background:#ffffff1f;border-radius:22px}#qbox [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}#qbox #mark{width:100%;margin-top:8px}#qnow{font-size:14px;color:var(--dim);margin-top:8px}
 #msg{padding:12px 16px;background:var(--up);width:100%;max-width:540px}
 #bar{width:100%;max-width:540px;padding:6px 16px calc(14px + env(safe-area-inset-bottom));touch-action:none}
@@ -50,7 +51,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main id="home">
-<div id="head"><form id="sf" class="in" role="search"><h1>Drachine</h1><label><input id="q" type="search" placeholder="Cari judul" aria-label="Cari judul drama" enterkeyhint="search" autocomplete="off"></label>
+<div id="head"><form id="sf" class="in" role="search"><div id="brand"><h1>Drachine</h1><small>Dibuat oleh Fahri</small></div><label><input id="q" type="search" placeholder="Cari judul" aria-label="Cari judul drama" enterkeyhint="search" autocomplete="off"></label>
 <button aria-label="Cari"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 0 4.600 13.400l4.300 4.300 1.400-1.400-4.300-4.300A7.500 7.500 0 0 0 10.500 3zm0 2a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z"/></svg></button></form></div>
 <div id="hero" class="row"></div>
 <section id="seenBox" class="s" hidden><h2 class="in">Lanjut nonton</h2><div id="seen" class="row"></div></section>
@@ -71,7 +72,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 const API_KEY='AIzaSyBcXqjeYE89U8tgTDUPBeLmgCVUbZC0zO0';
 // Kata kunci yang dicari otomatis. Boleh ditambah.
 const KATEGORI=['drama china vertikal full episode sub indo','dracin full episode sub indo','drama pendek china full tamat','short drama vertikal full movie','drama china dubbing indonesia full','drama china CEO full episode','drama china balas dendam full','drama china kerajaan full episode','chinese vertical short drama full','竖屏短剧 全集'];
-// Batas drama full: minimal 20 menit. Cuplikan, trailer dan ulasan dibuang.
+// Hanya video HD (720p ke atas). Batas drama full: minimal 20 menit. Cuplikan, trailer dan ulasan dibuang.
 // Kata kunci untuk kategori AI
 const KATEGORI_AI=['drama AI china full episode','drama AI sub indo full movie','AI短剧 全集','AI generated chinese drama full'];
 const MIN_DETIK=1200,CUPLIKAN=/trailer|teaser|cuplikan|preview|alur cerita|rangkuman|reaction|behind the scene|预告/i;
@@ -98,10 +99,10 @@ const secs=d=>{const m=(d||'').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\
 // Buang tagar dan nama channel atau aplikasi di ujung judul
 const tidy=(t,c)=>{const w=(c||'').toLowerCase().split(/[\s\-|]+/)[0],p=t.replace(/\s*#\S+/g,'').split(/\s*[|｜]\s*/).filter(x=>{const y=x.toLowerCase();return y&&!(/^(dramabox|drama box|reelshort|shortmax|dramawave|melolo|freereels|goodshort)\b/.test(y)||(w.length>3&&y.startsWith(w)&&y.length<=c.length+4))});return p.join(' | ').trim()||t};
 async function vertical(ids,strict){if(!ids.length)return[];const j=await api('videos',{part:'snippet,contentDetails,status,player',id:ids.join(),maxWidth:900,maxHeight:900,maxResults:50});
- return(j.items||[]).filter(x=>+x.player?.embedHeight>0&&x.status?.embeddable&&secs(x.contentDetails?.duration)>=MIN_DETIK&&!CUPLIKAN.test(x.snippet.title)&&(!strict||DRAMATIS.test([x.snippet.title,x.snippet.channelTitle,...(x.snippet.tags||[])].join(' '))))
+ return(j.items||[]).filter(x=>+x.player?.embedHeight>0&&x.status?.embeddable&&secs(x.contentDetails?.duration)>=MIN_DETIK&&x.contentDetails?.definition=='hd'&&!CUPLIKAN.test(x.snippet.title)&&(!strict||DRAMATIS.test([x.snippet.title,x.snippet.channelTitle,...(x.snippet.tags||[])].join(' '))))
   .map(x=>({v:x.id,t:tidy(x.snippet.title,x.snippet.channelTitle),c:x.snippet.channelTitle,ch:x.snippet.channelId,d:secs(x.contentDetails.duration),...(+x.player.embedWidth>=+x.player.embedHeight?{w:1}:{}),...(buatanAI(x)?{a:1}:{})})).sort((a,b)=>(a.w||0)-(b.w||0))}
 const make=(name,src,o)=>({name,items:[],wide:[],ai:[],calls:0,seen:{},src,chan:[],known:{},n:0,done:false,err:'',busy:false,crawl:true,noSearch:false,...o});
-const saved=read('drHome4',null),fresh=saved&&Date.now()-saved.at<432e5;
+const saved=read('drHome5',null),fresh=saved&&Date.now()-saved.at<432e5;
 let born=fresh?saved.at:Date.now();
 const home=Object.assign(make('',KATEGORI.map(q=>({q,dur:'long'})),{hand:[...CHANNEL],aiSrc:KATEGORI_AI.map(q=>({q,dur:'long'}))}),fresh?saved.s:{},{busy:false,err:'',noSearch:false});
 let view=home,chip=0;
@@ -111,7 +112,7 @@ async function step1(S){let ids,strict=false,f;const mauAI=S===home&&chip==AI&&S
  const src=mauAI?S.aiSrc:S.src,canSearch=src.length&&!S.noSearch,useCh=!mauAI&&S.chan.length&&(!canSearch||S.n++%10!=0);
  if(useCh){f=S.chan[0];strict=true;const j=await api('playlistItems',{part:'contentDetails',playlistId:'UU'+f.id.slice(2),maxResults:50,...(f.p?{pageToken:f.p}:{})});
   ids=(j.items||[]).map(x=>x.contentDetails.videoId);S.chan.shift();if(j.nextPageToken)S.chan.push({id:f.id,p:j.nextPageToken})}
- else if(canSearch){S.calls++;f=src[0];let j;try{j=await api('search',{part:'id',type:'video',q:f.q,videoDuration:f.dur,videoEmbeddable:'true',safeSearch:'moderate',regionCode:'ID',relevanceLanguage:'id',maxResults:50,...(f.p?{pageToken:f.p}:{})})}catch(e){if(e=='quota'&&S.chan.length){S.noSearch=true;return}throw e}
+ else if(canSearch){S.calls++;f=src[0];let j;try{j=await api('search',{part:'id',type:'video',q:f.q,videoDuration:f.dur,videoEmbeddable:'true',videoDefinition:'high',safeSearch:'moderate',regionCode:'ID',relevanceLanguage:'id',maxResults:50,...(f.p?{pageToken:f.p}:{})})}catch(e){if(e=='quota'&&S.chan.length){S.noSearch=true;return}throw e}
   ids=(j.items||[]).map(x=>x.id.videoId).filter(Boolean);src.shift();if(j.nextPageToken)src.push({...f,p:j.nextPageToken})}
  else{if(S.noSearch)throw'quota';S.done=true;return}
  ids=ids.filter(i=>!S.seen[i]);const got=await vertical(ids,strict);ids.forEach(i=>S.seen[i]=1);if(S===home){S.ai.push(...got.filter(x=>x.a));S.items.push(...got.filter(x=>!x.a&&!x.w));S.wide.push(...got.filter(x=>!x.a&&x.w))}else S.items.push(...got.filter(x=>S.mauAI||!x.a));
@@ -119,12 +120,13 @@ async function step1(S){let ids,strict=false,f;const mauAI=S===home&&chip==AI&&S
 const list=()=>{if(chip==CHIPS.length-1&&view===home)return fav;if(chip==WIDE&&view===home)return home.wide;if(chip==AI&&view===home)return home.ai;const L=view===home&&!home.items.length&&home.err?CADANGAN:view.items;return view===home&&chip?L.filter(CHIPS[chip][1]):L};
 async function more(S=view){if(S.busy||S.done||S.err||(S===home&&chip==CHIPS.length-1))return;S.busy=true;foot();const n=list().length,c=chip,used=S.calls;
  try{for(let k=0;k<8&&list().length-n<12&&!S.done&&S===view&&c==chip&&S.calls-used<2;k++){await step1(S);if(S===view)grid()}}catch(e){S.err=WHY[e]||WHY.net}
- S.busy=false;if(S===home&&home.items.length+home.wide.length&&home.items.length+home.wide.length<1500)write('drHome4',{at:born,s:home});if(S===view){grid();foot();nudge()}}
+ S.busy=false;if(S===home&&home.items.length+home.wide.length&&home.items.length+home.wide.length<1500)write('drHome5',{at:born,s:home});if(S===view){grid();foot();nudge()}}
 
 // ---------- Halaman depan ----------
 function card(d,cls,extra){const b=el('button',cls),p=el('span','pic'),im=el('img'),s=el('strong');im.alt='';im.loading='lazy';im.decoding='async';
- const alt=()=>{if(im.dataset.f)return;im.dataset.f=1;im.src=`https://i.ytimg.com/vi/${d.v}/hqdefault.jpg`};
- im.onerror=alt;im.onload=()=>{if(im.naturalWidth<=120&&!im.dataset.f)alt();else im.classList.add('ok')};im.src=`https://i.ytimg.com/vi/${d.v}/oar2.jpg`;p.append(im);
+ // Gambar 16:9 tanpa garis hitam atas bawah, dari yang paling tajam
+ const G=['hq720','maxresdefault','mqdefault'];let g=0;const pakai=()=>im.src=`https://i.ytimg.com/vi/${d.v}/${G[g]}.jpg`,alt=()=>{if(++g<G.length)pakai()};
+ im.onerror=alt;im.onload=()=>{if(im.naturalWidth<=120&&g<G.length-1)alt();else im.classList.add('ok')};pakai();p.append(im);
  if(d.d&&!extra){const t=el('i');t.textContent=mm(d.d);p.append(t)}if(extra)p.append(extra);s.textContent=d.t;b.append(p,s);b.onclick=()=>open(d);return b}
 let shown=0,first=null,heroKey='';
 function grid(reset){const L=list();if(reset||first!==L[0]||shown>L.length){$('grid').replaceChildren();shown=0;first=L[0]}
@@ -157,13 +159,11 @@ const icon=()=>{$('pp').innerHTML=playing?PAUSE:PLAY;$('pp').setAttribute('aria-
 function start(d){cur=d;$('box').classList.toggle('w',!!d.w);say(ready?'':ytFail||'Memuat pemutar.');$('ttl').textContent=d.t;$('blur').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hqdefault.jpg)`;$('fav').setAttribute('aria-pressed',fav.some(f=>f.v==d.v));
  const s=seen.find(x=>x.v==d.v),t=s&&s.at<(s.d||0)-8?s.at:0;base=t;dur=d.d||s?.d||0;run=playing=false;icon();if(ready)yt.loadVideoById({videoId:d.v,startSeconds:t});
  const L=list(),i=L.findIndex(x=>x.v==d.v);if(i>L.length-6)more()}
-function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');history.pushState({p:2},'');$('player').classList.add('clean');clearTimeout(stuck);stuck=setTimeout(()=>{if(on&&!playing)peek()},4000);start(d);requestAnimationFrame(frame)}
+function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');start(d);requestAnimationFrame(frame)}
 $('mark').onclick=()=>{const d=cur;if(!d||d.a)return;step(1);tagAI=[d.v,...tagAI].slice(0,500);write('drAI',tagAI);d.a=1;for(const k of['items','wide'])home[k]=home[k].filter(x=>x.v!=d.v);if(view!==home)view.items=view.items.filter(x=>x.v!=d.v);
- if(!home.ai.some(x=>x.v==d.v))home.ai.unshift(d);seen=seen.filter(x=>x.v!=d.v);write('drSeen',seen);write('drHome4',{at:born,s:home});panel(false);grid(true);if(cur.v==d.v)close()};
-function shut(){if(!on)return;keep();on=false;if(ready)yt.stopVideo();playing=run=false;if(full)setFull(false);clearTimeout(hide);clearTimeout(stuck);panel(false);$('player').classList.remove('on','clean');$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';rowSeen();if(chip==CHIPS.length-1)grid(true),foot()}
-// Kembali pertama memunculkan tombol, kembali kedua menutup drama
-addEventListener('popstate',()=>{const p=history.state?.p;if(!p)shut();else if(p==1&&on)peek()});
-const close=()=>{const p=history.state?.p;p?history.go(-p):shut()};
+ if(!home.ai.some(x=>x.v==d.v))home.ai.unshift(d);seen=seen.filter(x=>x.v!=d.v);write('drSeen',seen);write('drHome5',{at:born,s:home});panel(false);grid(true);if(cur.v==d.v)close()};
+function shut(){if(!on)return;keep();on=false;if(ready)yt.stopVideo();playing=run=false;if(full)setFull(false);clearTimeout(hide);panel(false);$('player').classList.remove('on','clean');$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';rowSeen();if(chip==CHIPS.length-1)grid(true),foot()}
+addEventListener('popstate',shut);const close=()=>history.state?.p?history.back():shut();
 function step(n){const L=list();if(!L.length)return;keep();const i=L.findIndex(x=>x.v==cur.v),d=L[i<0?0:(i+n+L.length)%L.length],b=$('box');
  b.style.transition='none';b.style.transform=`translateY(${n*28}%)`;b.style.opacity=0;b.offsetHeight;b.style.transition='';b.style.transform='';b.style.opacity='';start(d)}
 function keep(){if(!cur||!dur||now()<3)return;seen=[{...cur,d:dur,at:now()},...seen.filter(x=>x.v!=cur.v)].slice(0,20);write('drSeen',seen)}
@@ -184,19 +184,16 @@ $('seek').oninput=()=>drag=true;$('seek').onchange=()=>{const t=$('seek').value/
 $('fav').onclick=()=>{const h=fav.some(f=>f.v==cur.v);fav=h?fav.filter(f=>f.v!=cur.v):[cur,...fav];write('drFav',fav);$('fav').setAttribute('aria-pressed',!h)};
 // ---------- Layar penuh bersih ----------
 // Semua tombol hilang kalau didiamkan selama video jalan, langsung hilang di layar penuh. Sentuh layar atau jeda untuk memunculkannya lagi.
-let full=false,hide=0,stuck=0;
-const bersih=()=>{panel(false);$('player').classList.add('clean');if(history.state?.p==1)history.forward()};
+let full=false,hide=0;
 const panel=v=>{$('qbox').hidden=!v;$('gear').setAttribute('aria-expanded',v)};
-const peek=()=>{clearTimeout(hide);$('player').classList.remove('clean');if(on&&playing)hide=setTimeout(()=>{if(drag)return peek();if(on&&playing)bersih()},3500)};
-function setFull(v){full=v;clearTimeout(hide);$('player').classList.toggle('full',v);if(v&&playing)bersih();else $('player').classList.remove('clean');$('fs').setAttribute('aria-pressed',v);$('fs').setAttribute('aria-label',v?'Keluar layar penuh':'Layar penuh');
+const peek=()=>{clearTimeout(hide);$('player').classList.remove('clean');if(on&&playing)hide=setTimeout(()=>{if(drag)return peek();if(on&&playing){panel(false);$('player').classList.add('clean')}},3500)};
+function setFull(v){full=v;clearTimeout(hide);$('player').classList.toggle('full',v);$('player').classList.toggle('clean',v&&playing);$('fs').setAttribute('aria-pressed',v);$('fs').setAttribute('aria-label',v?'Keluar layar penuh':'Layar penuh');
  if(v)$('player').requestFullscreen?.({navigationUI:'hide'})?.then(()=>cur?.w&&screen.orientation?.lock?.('landscape').catch(()=>{}))?.catch(()=>{});else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});peek()}}
 $('fs').onclick=()=>{panel(false);setFull(!full)};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false)});
 // Sentuhan pada video masuk ke pemutar, tandanya halaman kehilangan fokus
-addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();if(!$('player').classList.contains('clean'))peek()}}));
-$('player').addEventListener('pointerdown',e=>{if(!$('player').classList.contains('clean')&&!e.target.closest?.('#fs'))peek()});
-// Saat bersih, tunggu sentuhan selesai supaya tidak ikut menekan tombol yang baru muncul
-$('player').addEventListener('click',e=>{if($('player').classList.contains('clean')&&!e.target.closest('button'))peek()});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
+addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();peek()}}));
+$('player').addEventListener('pointerdown',e=>{if(!e.target.closest?.('#fs'))peek()});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
 // Matikan subtitle otomatis. Subtitle yang menempel di gambar videonya tidak ikut hilang.
 function noCC(){try{yt.unloadModule?.('captions');yt.setOption?.('captions','track',{})}catch{}}
 // ---------- Resolusi ----------
