@@ -3,6 +3,7 @@
 <title>Drachine</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#180b0d"><meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://www.youtube.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -43,16 +44,19 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 /* Judul dan tombol punya tempat tetap, jadi video tidak pernah bergeser */
 #top{height:calc(52px + env(safe-area-inset-top));flex:none}#bar{height:calc(98px + env(safe-area-inset-bottom));flex:none}
 #top,#bar{transition:opacity .25s,visibility 0s}#player.clean #top,#player.clean #bar{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#stage,#blur{transition:opacity .3s}
+/* Layar penuh: video selebar layar, judul sejajar kamera, tombol di sisa layar bawah */
+#player.full #top{height:max(48px,env(safe-area-inset-top));padding-block:0}#player.full #stage{place-items:start center}#player.full #bar{height:calc(98px + env(safe-area-inset-bottom))}#player.full #ttl{flex:0 1 calc(50% - 76px);margin-right:auto;font-size:14px}
 #player.ganti>*{opacity:0!important;transition:none!important}
 #bar.set #seek,#bar.set #ctl{display:none}
-#qbox .bw{align-items:center;margin-top:4px}#qbox .bw p{flex:none;margin:0}#qbox div{display:flex;gap:8px}#qbox button{flex:1;background:#ffffff1f;border-radius:22px}#qbox [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}#qbox #mark{font-size:14px}#qnow{font-size:13px;color:var(--dim)}
-#player>#msg{position:absolute;z-index:2;top:env(safe-area-inset-top);left:56px;right:8px;height:52px;padding:0 14px;display:flex;align-items:center;font-size:13px;line-height:1.3;background:var(--up);border-radius:10px}
+#qbox div{display:flex;gap:8px}#qbox button{flex:1;background:#ffffff1f;border-radius:22px}#qbox [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}#qnow{margin-top:10px;text-align:center;font-size:13px;color:var(--dim)}
+#msg{height:28px;overflow:hidden;font-size:12px;line-height:14px;color:var(--ink)}#msg:not([hidden])~#seek,#bar.set #msg{display:none}
 #bar{width:100%;max-width:540px;padding:4px 16px env(safe-area-inset-bottom);touch-action:none}
 #seek{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;display:block;touch-action:none;--p:0%}
 #seek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(var(--hot),var(--hot)) 0/var(--p) 100% no-repeat,#ffffff38}#seek::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(var(--hot),var(--hot)) 0/var(--p) 100% no-repeat,#ffffff38}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}#seek:active::-webkit-slider-thumb{transform:scale(1.5)}#seek::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff}
 #ctl{display:flex;align-items:center;gap:4px}#pp{margin-right:8px}#time{flex:1;font-variant-numeric:tabular-nums}#pp{width:54px;height:54px;border-radius:50%;background:var(--hot);color:#fff}
-@media (orientation:landscape) and (max-height:520px){#player{display:grid;grid-template:auto 1fr/1fr 176px}#stage{grid-area:1/1/3/2;height:100%}#top{grid-area:1/2;justify-content:space-between}#ttl{display:none}#bar{grid-area:2/2;height:auto;align-self:end;padding-bottom:16px}#ctl{flex-wrap:wrap}#time{flex:1 0 calc(100% - 66px);white-space:nowrap;font-size:13px}#qbox div{flex-direction:column}#player>#msg{left:auto;width:176px;height:auto;padding:8px;top:56px}}
+@media (orientation:landscape) and (max-height:520px){#player.full #stage{place-items:center}#player.full #bar{height:auto}#player{display:grid;grid-template:auto 1fr/1fr 176px}#stage{grid-area:1/1/3/2;height:100%}#top{grid-area:1/2;justify-content:space-between}#ttl{display:none}#bar{grid-area:2/2;height:auto;align-self:end;padding-bottom:16px}#ctl{flex-wrap:wrap}#time{flex:1 0 calc(100% - 66px);white-space:nowrap;font-size:13px}#qbox div{flex-direction:column}#msg{height:auto}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main id="home">
@@ -67,10 +71,10 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 <section id="player" role="dialog" aria-label="Pemutar drama"><div id="blur"></div>
 <div id="top"><button id="back" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M12 16 4.500 8.500 6 7l6 6 6-6 1.500 1.500z"/></svg></button><span id="ttl"></span>
 <button id="gear" aria-label="Resolusi" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h9.200a3 3 0 0 1 5.600 0H20v2h-1.200a3 3 0 0 1-5.600 0H4zM4 16h1.200a3 3 0 0 1 5.600 0H20v2h-9.200a3 3 0 0 1-5.600 0H4z"/></svg></button><button id="fav" aria-label="Favorit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.300A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.300C21.500 12 19 15.500 12 21z"/></svg></button></div>
-<p id="msg" role="status" hidden></p><div id="stage"><div id="box"><div id="yt"></div></div></div>
-<div id="bar"><div id="qbox" hidden><div role="group" aria-label="Resolusi"><button data-q="low">Hemat</button><button data-q="auto">Otomatis</button><button data-q="high">Tajam</button></div><div class="bw"><p id="qnow"></p><button id="mark">Ini drama AI, pindahkan</button></div></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
+<div id="stage"><div id="box"><div id="yt"></div></div></div>
+<div id="bar"><div id="qbox" hidden><div role="group" aria-label="Resolusi"><button data-q="low">Hemat</button><button data-q="auto">Otomatis</button><button data-q="high">Tajam</button></div><p id="qnow"></p></div><p id="msg" role="status" hidden></p><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
 <div id="ctl"><button id="pp" aria-label="Putar"></button><span id="time">00:00 / 00:00</span>
-<button id="prev" aria-label="Drama sebelumnya"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM6 5h2v14H6z"/></svg></button><button id="next" aria-label="Drama berikutnya"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM16 5h2v14h-2z"/></svg></button><button id="fs" aria-label="Layar penuh" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div></div></section>
+<button id="prev" aria-label="Drama sebelumnya"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM6 5h2v14H6z"/></svg></button><button id="next" aria-label="Drama berikutnya"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM16 5h2v14h-2z"/></svg></button></div></div></section>
 
 <script>
 {
@@ -164,10 +168,8 @@ let tirai=0;const buka=()=>{clearTimeout(tirai);$('box').classList.remove('muat'
 function start(d){cur=d;$('box').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hq720.jpg)`;$('box').classList.add('muat');clearTimeout(tirai);tirai=setTimeout(buka,2000);$('box').classList.toggle('w',!!d.w);say(ready?'':ytFail||'Memuat pemutar.');$('ttl').textContent=d.t;$('blur').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hqdefault.jpg)`;$('fav').setAttribute('aria-pressed',fav.some(f=>f.v==d.v));
  const s=seen.find(x=>x.v==d.v),t=s&&s.at<(s.d||0)-8?s.at:0;base=t;dur=d.d||s?.d||0;run=playing=false;icon();if(ready)yt.loadVideoById({videoId:d.v,startSeconds:t});
  const L=list(),i=L.findIndex(x=>x.v==d.v);if(i>L.length-6)more()}
-function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');start(d);requestAnimationFrame(frame);setTimeout(()=>{if(on)document.body.classList.add('main')},220)}
-$('mark').onclick=()=>{const d=cur;if(!d||d.a)return;step(1);tagAI=[d.v,...tagAI].slice(0,500);write('drAI',tagAI);d.a=1;for(const k of['items','wide'])home[k]=home[k].filter(x=>x.v!=d.v);if(view!==home)view.items=view.items.filter(x=>x.v!=d.v);
- if(!home.ai.some(x=>x.v==d.v))home.ai.unshift(d);seen=seen.filter(x=>x.v!=d.v);write('drSeen',seen);write('drHome5',{at:born,s:home});panel(false);grid(true);if(cur.v==d.v)close()};
-function shut(){if(!on)return;keep();on=false;document.body.classList.remove('main');if(ready)yt.stopVideo();playing=run=false;if(full)setFull(false);clearTimeout(hide);panel(false);$('player').classList.remove('on','clean');$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';const y=$('chips').getBoundingClientRect().top;rowSeen();if(chip==CHIPS.length-1)grid(true),foot();if(scrollY>0)scrollBy({top:$('chips').getBoundingClientRect().top-y,behavior:'instant'})}
+function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');$('player').classList.add('clean');setFull(true);clearTimeout(stuck);stuck=setTimeout(()=>{if(on&&!playing)peek()},4000);start(d);requestAnimationFrame(frame);setTimeout(()=>{if(on)document.body.classList.add('main')},220)}
+function shut(){if(!on)return;keep();on=false;document.body.classList.remove('main');if(ready)yt.stopVideo();playing=run=false;clearTimeout(hide);clearTimeout(stuck);panel(false);$('player').classList.remove('on');setTimeout(()=>{if(!on)$('player').classList.remove('clean','ganti')},250);if(full)setFull(false);$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';const y=$('chips').getBoundingClientRect().top;rowSeen();if(chip==CHIPS.length-1)grid(true),foot();if(scrollY>0)scrollBy({top:$('chips').getBoundingClientRect().top-y,behavior:'instant'})}
 addEventListener('popstate',shut);const close=()=>history.state?.p?history.back():shut();
 function step(n){const L=list();if(!L.length)return;keep();const i=L.findIndex(x=>x.v==cur.v),d=L[i<0?0:(i+n+L.length)%L.length];
  start(d)}
@@ -189,15 +191,17 @@ $('seek').oninput=()=>drag=true;$('seek').onchange=()=>{const t=$('seek').value/
 $('fav').onclick=()=>{const h=fav.some(f=>f.v==cur.v);fav=h?fav.filter(f=>f.v!=cur.v):[cur,...fav];write('drFav',fav);$('fav').setAttribute('aria-pressed',!h)};
 // ---------- Layar penuh bersih ----------
 // Semua tombol hilang kalau didiamkan selama video jalan, langsung hilang di layar penuh. Sentuh layar atau jeda untuk memunculkannya lagi.
-let full=false,hide=0;
+let full=false,hide=0,stuck=0;
+// Dibuka dari ikon layar utama: sudah penuh dari awal, jadi tidak perlu minta layar penuh lagi
+const APP=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
 const panel=v=>{$('qbox').hidden=!v;$('bar').classList.toggle('set',v);$('gear').setAttribute('aria-expanded',v)};
 const peek=()=>{clearTimeout(hide);$('player').classList.remove('clean');if(on&&playing)hide=setTimeout(()=>{if(drag)return peek();if(on&&playing){panel(false);$('player').classList.add('clean')}},3500)};
 let gt=0;const ganti=t=>{clearTimeout(gt);$('player').classList.add('ganti');gt=setTimeout(()=>$('player').classList.remove('ganti'),t)};
 addEventListener('resize',()=>{if($('player').classList.contains('ganti'))ganti(140)});
-function setFull(v){full=v;ganti(420);clearTimeout(hide);$('player').classList.toggle('full',v);$('player').classList.toggle('clean',v&&playing);$('fs').setAttribute('aria-pressed',v);$('fs').setAttribute('aria-label',v?'Keluar layar penuh':'Layar penuh');
- if(v)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>cur?.w&&screen.orientation?.lock?.('landscape').catch(()=>{}))?.catch(()=>{});else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});peek()}}
-$('fs').onclick=()=>{panel(false);setFull(!full)};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false)});
+function setFull(v){full=v;clearTimeout(hide);$('player').classList.toggle('full',v);
+ if(v){const miring=()=>cur?.w&&screen.orientation?.lock?.('landscape').catch(()=>{});if(APP)return miring();ganti(450);document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(miring)?.catch(()=>{})}
+ else{try{screen.orientation?.unlock?.()}catch{}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full&&on)close()});
 // Sentuhan pada video masuk ke pemutar, tandanya halaman kehilangan fokus
 addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();peek()}}));
 $('player').addEventListener('pointerdown',e=>{if(!$('player').classList.contains('clean')&&!e.target.closest?.('#fs'))peek()});
@@ -212,7 +216,7 @@ let ql=read('drQ','auto');if(!SIZE[ql])ql='auto';
 const showQ=()=>{const q=ready&&yt.getPlaybackQuality?.();$('qnow').textContent=QN[q]?'Sekarang '+QN[q]:'Memuat'};
 function setQ(q){ql=q;write('drQ',q);$('box').style.setProperty('--k',SIZE[q]);$('qbox').querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q==q));showQ()}
 $('qbox').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(b.dataset.q==ql)return;setQ(b.dataset.q);if(ready&&cur){const t=now();base=t;run=false;yt.loadVideoById({videoId:cur.v,startSeconds:t})}});
-$('gear').onclick=()=>{panel($('qbox').hidden);$('mark').hidden=!!cur?.a;showQ()};setQ(ql);
+$('gear').onclick=()=>{panel($('qbox').hidden);showQ()};setQ(ql);
 // Area tombol: geser atas atau bawah untuk ganti drama. Area judul: tarik ke bawah untuk menutup.
 const pull=(id,mv,end)=>{let y=null,d=0;const n=$(id);n.addEventListener('pointerdown',e=>{if(e.target.id=='seek')return;y=e.clientY;d=0});addEventListener('pointermove',e=>{if(y==null)return;d=e.clientY-y;mv(d)});const f=()=>{if(y==null)return;y=null;end(d)};addEventListener('pointerup',f);addEventListener('pointercancel',f)};
 pull('bar',()=>{},d=>{if(Math.abs(d)>45)step(d<0?1:-1)});
