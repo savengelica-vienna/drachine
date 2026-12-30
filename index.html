@@ -39,7 +39,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 #top{width:100%;max-width:540px;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 8px 4px;touch-action:none}#ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}#fav[aria-pressed=true]{color:var(--hot)}
 #stage{flex:1;width:100%;display:grid;place-items:center;container-type:size;overflow:hidden}
 #box{width:min(100cqw,100cqh*9/16);aspect-ratio:9/16;transition:transform .45s var(--ease),opacity .3s}#box{position:relative;--k:1}#box.w{width:min(100cqw,100cqh*16/9);aspect-ratio:16/9}#box iframe{position:absolute;left:0;top:0;width:calc(100%*var(--k));height:calc(100%*var(--k));transform:scale(calc(1/var(--k)));transform-origin:0 0;border:0;display:block}
-#player.clean #top,#player.clean #bar{display:none}#top,#bar{animation:show .35s ease}@keyframes show{from{opacity:0}}
+#player.clean #top,#player.clean #bar{display:none}/* Ruang kosong di bawah video: sentuh di sini untuk memunculkan tombol */#player.clean #stage{margin-bottom:calc(64px + env(safe-area-inset-bottom));place-items:start center}#top,#bar{animation:show .35s ease}@keyframes show{from{opacity:0}}
 #qbox{padding-bottom:6px;animation:show .3s ease}#qbox div{display:flex;gap:8px}#qbox button{flex:1;background:#ffffff1f;border-radius:22px}#qbox [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}#qbox #mark{width:100%;margin-top:8px}#qnow{font-size:14px;color:var(--dim);margin-top:8px}
 #msg{padding:12px 16px;background:var(--up);width:100%;max-width:540px}
 #bar{width:100%;max-width:540px;padding:6px 16px calc(14px + env(safe-area-inset-bottom));touch-action:none}
@@ -157,11 +157,13 @@ const icon=()=>{$('pp').innerHTML=playing?PAUSE:PLAY;$('pp').setAttribute('aria-
 function start(d){cur=d;$('box').classList.toggle('w',!!d.w);say(ready?'':ytFail||'Memuat pemutar.');$('ttl').textContent=d.t;$('blur').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hqdefault.jpg)`;$('fav').setAttribute('aria-pressed',fav.some(f=>f.v==d.v));
  const s=seen.find(x=>x.v==d.v),t=s&&s.at<(s.d||0)-8?s.at:0;base=t;dur=d.d||s?.d||0;run=playing=false;icon();if(ready)yt.loadVideoById({videoId:d.v,startSeconds:t});
  const L=list(),i=L.findIndex(x=>x.v==d.v);if(i>L.length-6)more()}
-function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');start(d);requestAnimationFrame(frame)}
+function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');history.pushState({p:2},'');$('player').classList.add('clean');clearTimeout(stuck);stuck=setTimeout(()=>{if(on&&!playing)peek()},4000);start(d);requestAnimationFrame(frame)}
 $('mark').onclick=()=>{const d=cur;if(!d||d.a)return;step(1);tagAI=[d.v,...tagAI].slice(0,500);write('drAI',tagAI);d.a=1;for(const k of['items','wide'])home[k]=home[k].filter(x=>x.v!=d.v);if(view!==home)view.items=view.items.filter(x=>x.v!=d.v);
  if(!home.ai.some(x=>x.v==d.v))home.ai.unshift(d);seen=seen.filter(x=>x.v!=d.v);write('drSeen',seen);write('drHome4',{at:born,s:home});panel(false);grid(true);if(cur.v==d.v)close()};
-function shut(){if(!on)return;keep();on=false;if(ready)yt.stopVideo();playing=run=false;if(full)setFull(false);clearTimeout(hide);panel(false);$('player').classList.remove('on','clean');$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';rowSeen();if(chip==CHIPS.length-1)grid(true),foot()}
-addEventListener('popstate',shut);const close=()=>history.state?.p?history.back():shut();
+function shut(){if(!on)return;keep();on=false;if(ready)yt.stopVideo();playing=run=false;if(full)setFull(false);clearTimeout(hide);clearTimeout(stuck);panel(false);$('player').classList.remove('on','clean');$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';rowSeen();if(chip==CHIPS.length-1)grid(true),foot()}
+// Kembali pertama memunculkan tombol, kembali kedua menutup drama
+addEventListener('popstate',()=>{const p=history.state?.p;if(!p)shut();else if(p==1&&on)peek()});
+const close=()=>{const p=history.state?.p;p?history.go(-p):shut()};
 function step(n){const L=list();if(!L.length)return;keep();const i=L.findIndex(x=>x.v==cur.v),d=L[i<0?0:(i+n+L.length)%L.length],b=$('box');
  b.style.transition='none';b.style.transform=`translateY(${n*28}%)`;b.style.opacity=0;b.offsetHeight;b.style.transition='';b.style.transform='';b.style.opacity='';start(d)}
 function keep(){if(!cur||!dur||now()<3)return;seen=[{...cur,d:dur,at:now()},...seen.filter(x=>x.v!=cur.v)].slice(0,20);write('drSeen',seen)}
@@ -182,16 +184,19 @@ $('seek').oninput=()=>drag=true;$('seek').onchange=()=>{const t=$('seek').value/
 $('fav').onclick=()=>{const h=fav.some(f=>f.v==cur.v);fav=h?fav.filter(f=>f.v!=cur.v):[cur,...fav];write('drFav',fav);$('fav').setAttribute('aria-pressed',!h)};
 // ---------- Layar penuh bersih ----------
 // Semua tombol hilang kalau didiamkan selama video jalan, langsung hilang di layar penuh. Sentuh layar atau jeda untuk memunculkannya lagi.
-let full=false,hide=0;
+let full=false,hide=0,stuck=0;
+const bersih=()=>{panel(false);$('player').classList.add('clean');if(history.state?.p==1)history.forward()};
 const panel=v=>{$('qbox').hidden=!v;$('gear').setAttribute('aria-expanded',v)};
-const peek=()=>{clearTimeout(hide);$('player').classList.remove('clean');if(on&&playing)hide=setTimeout(()=>{if(drag)return peek();if(on&&playing){panel(false);$('player').classList.add('clean')}},3500)};
-function setFull(v){full=v;clearTimeout(hide);$('player').classList.toggle('full',v);$('player').classList.toggle('clean',v&&playing);$('fs').setAttribute('aria-pressed',v);$('fs').setAttribute('aria-label',v?'Keluar layar penuh':'Layar penuh');
+const peek=()=>{clearTimeout(hide);$('player').classList.remove('clean');if(on&&playing)hide=setTimeout(()=>{if(drag)return peek();if(on&&playing)bersih()},3500)};
+function setFull(v){full=v;clearTimeout(hide);$('player').classList.toggle('full',v);if(v&&playing)bersih();else $('player').classList.remove('clean');$('fs').setAttribute('aria-pressed',v);$('fs').setAttribute('aria-label',v?'Keluar layar penuh':'Layar penuh');
  if(v)$('player').requestFullscreen?.({navigationUI:'hide'})?.then(()=>cur?.w&&screen.orientation?.lock?.('landscape').catch(()=>{}))?.catch(()=>{});else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});peek()}}
 $('fs').onclick=()=>{panel(false);setFull(!full)};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false)});
 // Sentuhan pada video masuk ke pemutar, tandanya halaman kehilangan fokus
-addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();peek()}}));
-$('player').addEventListener('pointerdown',e=>{if(!e.target.closest?.('#fs'))peek()});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
+addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();if(!$('player').classList.contains('clean'))peek()}}));
+$('player').addEventListener('pointerdown',e=>{if(!$('player').classList.contains('clean')&&!e.target.closest?.('#fs'))peek()});
+// Saat bersih, tunggu sentuhan selesai supaya tidak ikut menekan tombol yang baru muncul
+$('player').addEventListener('click',e=>{if($('player').classList.contains('clean')&&!e.target.closest('button'))peek()});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
 // Matikan subtitle otomatis. Subtitle yang menempel di gambar videonya tidak ikut hilang.
 function noCC(){try{yt.unloadModule?.('captions');yt.setOption?.('captions','track',{})}catch{}}
 // ---------- Resolusi ----------
