@@ -206,7 +206,10 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 addEventListener('blur',()=>setTimeout(()=>{if(on&&document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus();peek()}}));
 $('player').addEventListener('pointerdown',e=>{if(!$('player').classList.contains('clean')&&!e.target.closest?.('#fs'))peek()});
 // Saat bersih, tunggu sentuhan selesai supaya tidak ikut menekan tombol yang baru muncul
-$('player').addEventListener('click',e=>{if($('player').classList.contains('clean')&&!e.target.closest('button'))peek()});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
+// Sentuh ruang kosong: tombol muncul kalau lagi bersih, langsung hilang kalau lagi tampil
+let tx=0,ty=0;$('player').addEventListener('pointerdown',e=>{tx=e.clientX;ty=e.clientY});
+$('player').addEventListener('click',e=>{if(e.composedPath().some(n=>/^(BUTTON|INPUT)$/.test(n.tagName))||Math.hypot(e.clientX-tx,e.clientY-ty)>12)return;
+ if($('player').classList.contains('clean'))return peek();clearTimeout(hide);panel(false);$('player').classList.add('clean')});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
 // Matikan subtitle otomatis. Subtitle yang menempel di gambar videonya tidak ikut hilang.
 function noCC(){try{yt.unloadModule?.('captions');yt.setOption?.('captions','track',{})}catch{}}
 // ---------- Resolusi ----------
