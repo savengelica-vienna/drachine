@@ -47,6 +47,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 #stage,#blur{transition:opacity .3s}
 /* Layar penuh: video selebar layar, judul sejajar kamera, tombol di sisa layar bawah */
 #player.full #top{height:max(48px,env(safe-area-inset-top));padding-block:0}#player.full #stage{place-items:start center}#player.full #bar{height:calc(98px + env(safe-area-inset-bottom))}#player.full #ttl{flex:0 1 calc(50% - 76px);margin-right:auto;font-size:14px}
+#zoom{display:none}#zoom[aria-pressed=true]{color:var(--hot)}
 #player.ganti>*{opacity:0!important;transition:none!important}
 #bar.set #seek,#bar.set #ctl{display:none}
 #qbox div{display:flex;gap:8px}#qbox button{flex:1;background:#ffffff1f;border-radius:22px}#qbox [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}#qnow{margin-top:10px;text-align:center;font-size:13px;color:var(--dim)}
@@ -56,7 +57,9 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 #seek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(var(--hot),var(--hot)) 0/var(--p) 100% no-repeat,#ffffff38}#seek::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(var(--hot),var(--hot)) 0/var(--p) 100% no-repeat,#ffffff38}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}#seek:active::-webkit-slider-thumb{transform:scale(1.5)}#seek::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff}
 #ctl{display:flex;align-items:center;gap:4px}#pp{margin-right:8px}#time{flex:1;font-variant-numeric:tabular-nums}#pp{width:54px;height:54px;border-radius:50%;background:var(--hot);color:#fff}
-@media (orientation:landscape) and (max-height:520px){#player.full #stage{place-items:center}#player.full #bar{height:auto}#player{display:grid;grid-template:auto 1fr/1fr 176px}#stage{grid-area:1/1/3/2;height:100%}#top{grid-area:1/2;justify-content:space-between}#ttl{display:none}#bar{grid-area:2/2;height:auto;align-self:end;padding-bottom:16px}#ctl{flex-wrap:wrap}#time{flex:1 0 calc(100% - 66px);white-space:nowrap;font-size:13px}#qbox div{flex-direction:column}#msg{height:auto}}
+@media (orientation:landscape) and (max-height:520px){#player.lebar #zoom{display:block}#stage{overflow:visible}#box{transition:opacity .2s,transform .28s ease-in-out}
+/* Perbesar: video digeser dan dibesarkan dengan transform, pemutarnya sendiri tidak diubah ukurannya */
+#player.besar.clean #box{transform:translate(var(--tx,0),var(--ty,0)) scale(var(--z,1))}#player.besar.clean{background:#000}#player.besar.clean #blur{opacity:0}#player.full #stage{place-items:center}#player.full #bar{height:auto}#player{display:grid;grid-template:auto 1fr/1fr 176px}#stage{grid-area:1/1/3/2;height:100%}#top{grid-area:1/2;justify-content:space-between}#ttl{display:none}#bar{grid-area:2/2;height:auto;align-self:end;padding-bottom:16px}#ctl{flex-wrap:wrap}#time{flex:1 0 calc(100% - 66px);white-space:nowrap;font-size:13px}#qbox div{flex-direction:column}#msg{height:auto}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main id="home">
@@ -74,7 +77,7 @@ strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 <div id="stage"><div id="box"><div id="yt"></div></div></div>
 <div id="bar"><div id="qbox" hidden><div role="group" aria-label="Resolusi"><button data-q="low">Hemat</button><button data-q="auto">Otomatis</button><button data-q="high">Tajam</button></div><p id="qnow"></p></div><p id="msg" role="status" hidden></p><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
 <div id="ctl"><button id="pp" aria-label="Putar"></button><span id="time">00:00 / 00:00</span>
-<button id="prev" aria-label="Drama sebelumnya"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM6 5h2v14H6z"/></svg></button><button id="next" aria-label="Drama berikutnya"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM16 5h2v14h-2z"/></svg></button></div></div></section>
+<button id="prev" aria-label="Drama sebelumnya"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM6 5h2v14H6z"/></svg></button><button id="next" aria-label="Drama berikutnya"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM16 5h2v14h-2z"/></svg></button><button id="zoom" aria-label="Perbesar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div></div></section>
 
 <script>
 {
@@ -130,12 +133,36 @@ let fav=read('drFav',[]),seen=read('drSeen',[]).filter(d=>d.d>=MIN_DETIK);const 
 const WHY={quota:'Jatah pencarian hari ini habis. Coba lagi besok siang atau sore.',key:'Layanan video menolak permintaan. Coba lagi beberapa menit lagi.',net:'Gagal memuat drama. Cek koneksi, lalu coba lagi.'};
 async function api(path,p){let r,j;try{r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams({...p,key:API_KEY}));j=await r.json()}catch{throw'net'}
  if(r.ok)return j;const w=j?.error?.errors?.[0]?.reason||'';if(/quota|dailyLimit|rateLimit/i.test(w)||r.status==429)throw'quota';if(r.status==404)return{items:[]};throw r.status==400||r.status==403?'key':'net'}
-const DRAMATIS=/drama|dracin|drachin|duanju|短剧|短劇|\bceo\b|sub ?indo|reelshort|shortmax/i;
+// ---------- Mesin penyortir: drama China atau bukan ----------
+// 1. Bukti kuat: disebut jelas sebagai drama China atau drama pendek
+const BUKTI=/dracin|drachin|\bdra(ma)? ?(china|cina|tiongkok|mandarin|pendek|vertikal|mini)\b|\b(china|cina|chinese|tiongkok|mandarin|mini|short|micro|vertical) ?dramas?\b|\bc-?drama\b|duanju|短剧|短劇|微短剧|甜宠|dramabox|reelshort|shortmax|dramawave|goodshort|flextv|melolo|freereels|netshort/i;
+// 2. Pola cerita yang khas di judul drama pendek
+const CERITA=[/\bceo\b|presdir|direktur utama|bos (besar|cantik|dingin|wanita)|总裁/i,/miliarder|konglomerat|triliuner|orang terkaya|bilyuner/i,/dewa (perang|judi|medis|naga)|raja naga|kaisar|pangeran|permaisuri|selir/i,/menantu|mertua|tunangan|pengantin|(di)?nikahi|nikah kilat|perjodohan|dijodohkan/i,/cerai|mantan|selingkuh|mengkhianati|dikhianati|khianat/i,/diremehkan|dihina|direndahkan|diusir|dibuang|dibully|dicampakkan/i,/menyamar|identitas|pura-?pura|ternyata|tak (sadar|duga|tahu|disangka)/i,/pewaris|ahli waris|putri (asli|palsu|kandung)|tertukar/i,/terlahir kembali|reinkarnasi|hidup kembali|terlempar ke|kehidupan (kedua|lalu)|重生|穿越/i,/dendam|membalas|menyesal|bangkit/i,/hamil|anak (jenius|kembar)|ayah kandung|ibu kandung/i,/(gadis|pemuda|pria|wanita|istri|suami|satpam|kurir|pelayan|buruh|sopir)\b.*\b(miskin|kaya|desa|sakti|ceo|bos|miliarder|cantik|tampan)/i];
+// 3. Tanda pasti bukan: stasiun TV, sinetron, acara, film bioskop, musik, olahraga, berita, negara lain
+const BUKAN=/\b(rcti|sctv|indosiar|antv|mnctv|gtv|global tv|trans ?(7|tv)|net ?tv|tvri|tv ?one|kompas ?tv|metro ?tv|inews|vidio|mega ?film|bioskop trans)\b|\bftv\b|sinetron|\bazab\b|film (indonesia|horor|hantu|barat|hollywood|bollywood|india|korea|jepang|thailand|dewasa|jadul|bioskop|perang|dokumenter|kartun|animasi|anak|warkop|suzanna)|bioskop|warkop|suzanna|\bdrakor\b|drama ?(korea|jepang|thailand|turki|india|filipina|malaysia|indonesia|musikal|radio)|\b(korean|japanese|thai|turkish|indian|filipino|pinoy|malay) (drama|movie|film|series)|\bk-?drama\b|\bj-?drama\b|lakorn|teleserye|bollywood|hollywood|variety show|reality show|talk ?show|running man|game show|\bpodcast\b|\bberita\b|breaking news|konser|karaoke|\blirik\b|\blyrics?\b|official (music )?(video|mv)|\bfull album\b|\bost\b|dj remix|nonstop|cover lagu|pengajian|ceramah|tausiyah|khutbah|kajian|sholawat|murottal|wayang|ludruk|ketoprak|stand ?up|\bvlog\b|gameplay|walkthrough|mobile legends|tutorial|unboxing|dokumenter|documentary|kartun|cartoon|upin|doraemon|spongebob|sepak ?bola|pertandingan|highlights?|\b(wwe|ufc|mma|smackdown)\b|live ?stream(ing)?|asmr|mukbang|dongeng|cerita (horor|hantu|rakyat)|audiobook|webinar|seminar|resep|kuliah/i;
+const FILM=/\b(film|movies?|cinema|sinema|bioskop|trilogy|shaw brothers|stephen chow|jackie chan|jet li|donnie yen|andy lau|boboho|vampir(e)? china|kungfu movie)\b|电影/i;
+const ASING=/[\uac00-\ud7af\u3040-\u30ff\u0e00-\u0e7f\u0900-\u0dff\u0600-\u06ff]/;
+const JENIS_BUKAN=['2','10','15','17','19','20','25','26','27','28','29'];
+// Nilai 5 ke atas = drama. Vertikal lebih mudah lolos karena drama pendek memang vertikal; yang mendatar harus terbukti jelas.
+function nilaiDrama(x,lebar){const n=x.snippet,jt=n.title||'',judul=jt.replace(/#\S+/g,' '),ch=n.channelTitle||'',tag=(n.tags||[]).join(' | ')+' '+(jt.match(/#\S+/g)||[]).join(' '),des=n.description||'';
+ if(BUKAN.test(judul)||BUKAN.test(ch)||ASING.test(judul))return -9;
+ if(JENIS_BUKAN.includes(n.categoryId))return -9;
+ if(/^(ko|hi|ta|te|tr|th|ja|tl|fil|ar|bn|ur|es|pt|ru|vi)\b/i.test(n.defaultAudioLanguage||''))return -9;
+ let v=0;const jelas=BUKTI.test(judul)?5:BUKTI.test(ch)?4:0,samar=(BUKTI.test(tag)?2:0)+(BUKTI.test(des)?2:0),cerita=CERITA.filter(c=>c.test(judul)).length;
+ v+=jelas+samar+Math.min(cerita,3)*1.5;if(/\bdrama\b/i.test(judul+' '+ch))v+=1;if(/sulih suara|indo ?dub|dub(bing)? indo|sub ?indo/i.test(judul))v+=1;if(BUKAN.test(tag)&&!jelas)v-=2;
+ if(lebar){if(FILM.test(judul)||FILM.test(ch))return -9;if(!jelas&&!(samar>=2&&cerita))return -9;v-=1}
+ else v+=2;
+ const h=home.nd[n.channelId];if(h&&h[0]+h[1]>=4&&h[1]>h[0]*2)v-=3;
+ return v}
+const DRAMA_MIN=5;
 // Tebak drama buatan AI dari label, judul, tag, nama channel dan deskripsi. Sulih suara AI tidak dihitung.
 const AI_KUAT=/(drama|dracin|film|movie|animasi|video|konten|visual|gambar|series|serial)\s*(buatan |dibuat dengan |pakai |by |full )?a\.?i\b|\bai[\s-]?(drama|dracin|generated|film|movie|animation|animasi|video|series|short|story|cinema|made|manhua|comic)|(dibuat|dihasilkan|made|created|generated)\s+(dengan|oleh|pakai|with|by|using)\s+(bantuan\s+)?(ai\b|kecerdasan buatan|artificial)|aigc|ai\s*(短剧|短劇|漫剧|漫劇|动画|真人|生成|仿真)|漫剧|漫劇|seedance|kling ?ai|\bveo ?3|\bsora ?2?\b|hailuo|midjourney|sintetis|synthetic|ai\s*(cerita|theater|teater|studio)/i;
 // Tema yang hampir selalu dipakai drama buatan AI. Ikut dipindah walaupun judulnya tidak menyebut AI.
 const TEMA_AI=/\b(gadis|putri|telur|bayi|anak|roh|sisik|mutiara|penunggang|sembilan|9)\s+naga\b|\bnaga\s+(emas|hitam|putih|raksasa|laut|kecil|es|api|betina|purba)\b|mutiara (ajaib|dewa|laut|roh)|\b(laut|samudra|nelayan|melaut|memancing|mancing|ikan|kerang|penyu|lobster|hiu|paus|duyung|kapal karam|pulau|pantai)\b|monster|siluman|zombie|zombi|kiamat|apocalypse|mayat hidup|makhluk|binatang|\b(hewan|harimau|serigala|ular|rubah|beruang|burung|kucing|phoenix|beast|peri|alien|robot|mecha)\b|luar angkasa|zaman (batu|purba|es)|jaman (batu|purba|es)|purba|prasejarah|tsunami|badai salju|bencana|bertahan hidup|survival|bunker|\bsistem\b|\bsystem\b|berburu|pemburu|ginseng|kultivasi|kultivator|manhua|donghua|anime|animasi|komik|\b3d\b|末世|系统|兽|赶海|荒岛/i;
 // Kalau ada yang masih lolos, tambahkan ID video atau nama channel-nya di sini
+// KUNCI AI: menu selain AI hanya menerima drama yang di-upload SEBELUM tanggal ini,
+// karena sebelum itu drama full buatan AI masih sangat jarang. Ubah tanggalnya kalau mau lebih longgar.
+const BATAS_AI='2025-05-01T00:00:00Z',BATAS=Date.parse(BATAS_AI);
 const AI_VIDEO=['WxR0bct38MA'],AI_CHANNEL=[];
 const SUARA_AI=/(dub(bing|bed)?|sulih suara|suara|voice|audio|subtitle|sub|terjemahan|translat\w*)\s*(by |oleh |pakai )?ai\b|\bai[\s-]?(dub\w*|voice|suara|sub\w*|translat\w*|audio)/gi;
 // 2 = jelas AI, 1 = temanya khas AI, 0 = bukan
@@ -145,7 +172,7 @@ function jenisAI(x){const n=x.snippet,c=t=>(t||'').replace(SUARA_AI,' ');if(tagA
 // Lima kata pertama judul, untuk mengenali drama yang sama di channel lain
 const kunci=t=>{const w=(t||'').toLowerCase().replace(/【.*?】|\[.*?\]/g,' ').match(/[\p{L}\p{N}]+/gu)||[];return w.length<4?'':w.slice(0,5).join(' ')};
 const chAI=c=>{const h=home.ch[c];return !!h&&(h[2]>=3||h[2]&&h[2]/h[0]>=.25||h[1]>=2&&h[1]/h[0]>=.5)};
-const kenaAI=d=>!!(d.a||tagAI.includes(d.v)||AI_VIDEO.includes(d.v)||AI_CHANNEL.includes(d.c)||TEMA_AI.test(d.t)||chAI(d.ch)||home.aiT[kunci(d.t)]);
+const kenaAI=d=>!!(!d.p||d.p>=BATAS||d.a||tagAI.includes(d.v)||AI_VIDEO.includes(d.v)||AI_CHANNEL.includes(d.c)||TEMA_AI.test(d.t)||chAI(d.ch)||home.aiT[kunci(d.t)]);
 // Catat channel dan judul AI, lalu keluarkan semua yang kena dari menu lain
 function bersihAI(S,got){for(const x of got){const h=home.ch[x.ch]??=[0,0,0];h[0]++;if(x.a){h[1]++;if(x.a>1)h[2]++;const k=kunci(x.t);if(k)home.aiT[k]=1}}
  let pindah=0;for(const L of['items','wide'])home[L]=home[L].filter(d=>{if(!kenaAI(d))return true;pindah++;if(!home.ai.some(x=>x.v==d.v))home.ai.push({...d,a:1});return false});
@@ -154,10 +181,12 @@ const secs=d=>{const m=(d||'').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\
 // Buang tagar dan nama channel atau aplikasi di ujung judul
 const tidy=(t,c)=>{const w=(c||'').toLowerCase().split(/[\s\-|]+/)[0],p=t.replace(/\s*#\S+/g,'').split(/\s*[|｜]\s*/).filter(x=>{const y=x.toLowerCase();return y&&!(/^(dramabox|drama box|reelshort|shortmax|dramawave|melolo|freereels|goodshort)\b/.test(y)||(w.length>3&&y.startsWith(w)&&y.length<=c.length+4))});return p.join(' | ').trim()||t};
 async function vertical(ids,strict){if(!ids.length)return[];const j=await api('videos',{part:'snippet,contentDetails,status,player',id:ids.join(),maxWidth:900,maxHeight:900,maxResults:50});
- return(j.items||[]).filter(x=>+x.player?.embedHeight>0&&x.status?.embeddable&&secs(x.contentDetails?.duration)>=MIN_DETIK&&x.contentDetails?.definition=='hd'&&!CUPLIKAN.test(x.snippet.title)&&(!strict||DRAMATIS.test([x.snippet.title,x.snippet.channelTitle,...(x.snippet.tags||[])].join(' '))))
-  .map(x=>({v:x.id,t:tidy(x.snippet.title,x.snippet.channelTitle),c:x.snippet.channelTitle,ch:x.snippet.channelId,d:secs(x.contentDetails.duration),...(+x.player.embedWidth>=+x.player.embedHeight?{w:1}:{}),...(z=>z?{a:z}:{})(jenisAI(x))})).sort((a,b)=>(a.w||0)-(b.w||0))}
-const make=(name,src,o)=>({name,items:[],wide:[],ai:[],ch:{},aiT:{},kat:{},calls:0,seen:{},src,chan:[],known:{},n:0,done:false,err:'',busy:false,crawl:true,noSearch:false,...o});
-const saved=read('drHome6',null),fresh=saved&&Date.now()-saved.at<432e5;
+ return(j.items||[]).filter(x=>+x.player?.embedHeight>0&&x.status?.embeddable&&secs(x.contentDetails?.duration)>=MIN_DETIK&&x.contentDetails?.definition=='hd'&&!CUPLIKAN.test(x.snippet.title))
+  .filter(x=>{const ya=nilaiDrama(x,+x.player.embedWidth>=+x.player.embedHeight)>=DRAMA_MIN,h=home.nd[x.snippet.channelId]??=[0,0];h[ya?0:1]++;return ya})
+  .map(x=>({v:x.id,t:tidy(x.snippet.title,x.snippet.channelTitle),c:x.snippet.channelTitle,ch:x.snippet.channelId,d:secs(x.contentDetails.duration),p:Date.parse(x.snippet.publishedAt)||0,m:1,...(+x.player.embedWidth>=+x.player.embedHeight?{w:1}:{}),...(z=>z?{a:z}:{})(jenisAI(x))})).sort((a,b)=>(a.w||0)-(b.w||0))}
+const make=(name,src,o)=>({name,items:[],wide:[],ai:[],ch:{},nd:{},aiT:{},kat:{},calls:0,seen:{},src,chan:[],known:{},n:0,done:false,err:'',busy:false,crawl:true,noSearch:false,...o});
+try{for(const k of['drHome','drHome2','drHome3','drHome4','drHome5','drHome6','drHome7'])localStorage.removeItem(k)}catch{}
+const saved=read('drHome8',null),fresh=saved&&Date.now()-saved.at<432e5;
 let born=fresh?saved.at:Date.now();
 const home=Object.assign(make('',KATEGORI.map(q=>({q,dur:'long'})),{hand:[...CHANNEL],aiSrc:KATEGORI_AI.map(q=>({q,dur:'long'}))}),fresh?saved.s:{},{busy:false,err:'',noSearch:false});
 let view=home,chip=0;
@@ -167,21 +196,22 @@ async function step1(S){let ids,strict=false,f;const mauAI=S===home&&chip==AI&&S
  if(S.hand?.length){const j=await api('channels',{part:'id',forHandle:S.hand[0]});S.hand.shift();const id=j.items?.[0]?.id;if(id&&!S.known[id]){S.known[id]=1;S.chan.push({id})}}
  const src=mauAI?S.aiSrc:mauKat?[K]:S.src,canSearch=src.length&&!S.noSearch,useCh=!mauAI&&!mauKat&&S.chan.length&&(!canSearch||S.n++%10!=0);
  if(useCh){f=S.chan[0];strict=true;const j=await api('playlistItems',{part:'contentDetails',playlistId:'UU'+f.id.slice(2),maxResults:50,...(f.p?{pageToken:f.p}:{})});
-  ids=(j.items||[]).map(x=>x.contentDetails.videoId);S.chan.shift();if(j.nextPageToken)S.chan.push({id:f.id,p:j.nextPageToken})}
- else if(canSearch){S.calls++;f=src[0];let j;try{j=await api('search',{part:'id',type:'video',q:mauAI?f.q:f.q+' -AI',videoDuration:f.dur,videoEmbeddable:'true',videoDefinition:'high',safeSearch:'moderate',regionCode:'ID',relevanceLanguage:'id',maxResults:50,...(f.p?{pageToken:f.p}:{})})}catch(e){if(e=='quota'&&S.chan.length){S.noSearch=true;return}throw e}
+  ids=(j.items||[]).filter(x=>Date.parse(x.contentDetails.videoPublishedAt)<BATAS).map(x=>x.contentDetails.videoId);S.chan.shift();if(j.nextPageToken)S.chan.push({id:f.id,p:j.nextPageToken})}
+ else if(canSearch){S.calls++;f=src[0];let j;try{j=await api('search',{part:'id',type:'video',q:mauAI?f.q:f.q+' -AI -korea -sinetron -FTV',videoDuration:f.dur,videoEmbeddable:'true',videoDefinition:'high',...(mauAI?{}:{publishedBefore:BATAS_AI}),safeSearch:'moderate',regionCode:'ID',relevanceLanguage:'id',maxResults:50,...(f.p?{pageToken:f.p}:{})})}catch(e){if(e=='quota'&&S.chan.length){S.noSearch=true;return}throw e}
   ids=(j.items||[]).map(x=>x.id.videoId).filter(Boolean);if(mauKat){S.katSudah=true;K.n++;K.p=j.nextPageToken;K.habis=!K.p}else{src.shift();if(j.nextPageToken)src.push({...f,p:j.nextPageToken})}}
  else{if(S.noSearch)throw'quota';S.done=true;return}
  if(mauKat){const I=new Set(ids);for(const L of['items','wide'])S[L].forEach(d=>{if(I.has(d.v))d.k=[...new Set([...(d.k||[]),nama])]})}
- ids=ids.filter(i=>!S.seen[i]);const got=await vertical(ids,strict);ids.forEach(i=>S.seen[i]=1);if(mauKat)got.forEach(d=>d.k=[nama]);
+ ids=ids.filter(i=>!S.seen[i]);const got=await vertical(ids,strict);ids.forEach(i=>S.seen[i]=1);if(mauAI)got.forEach(x=>{if(!x.a&&x.p>=BATAS)x.a=1});if(mauKat)got.forEach(d=>d.k=[nama]);
  const ok=got.filter(x=>!x.a);if(S===home){S.ai.push(...got.filter(x=>x.a));if(!mauAI){S.items.push(...ok.filter(x=>!x.w));S.wide.push(...ok.filter(x=>x.w))}else ok.forEach(x=>delete S.seen[x.v])}else S.items.push(...ok);
  if(bersihAI(S,got)&&S===view)grid(true);
- if(S.crawl&&!mauAI){const c={},v={};got.filter(x=>!x.a&&!chAI(x.ch)).forEach(x=>{c[x.ch]=(c[x.ch]||0)+1;if(!x.w)v[x.ch]=1});for(const id in c)if((v[id]||c[id]>2)&&!S.known[id]){S.known[id]=1;v[id]?S.chan.unshift({id}):S.chan.push({id})}}}
-const list=()=>{if(view!==home)return view.items;if(chip==FAV)return fav.filter(d=>!kenaAI(d));if(chip==WIDE)return home.wide;
- if(chip==AI){const f=fav.filter(kenaAI),h=new Set(f.map(d=>d.v));return[...f,...home.ai.filter(d=>!h.has(d.v))]}
- const[n,re]=CHIPS[chip];return re?[...home.items,...home.wide].filter(d=>re.test(d.t)||d.k?.includes(n)):home.items};
+ if(S.crawl&&!mauAI){const c={},v={};got.filter(x=>!x.a&&!chAI(x.ch)).forEach(x=>{c[x.ch]=(c[x.ch]||0)+1;if(!x.w)v[x.ch]=1});for(const id in c)if((v[id]||c[id]>2)&&!S.known[id]&&(home.nd[id]?.[0]||0)>=(home.nd[id]?.[1]||0)){S.known[id]=1;v[id]?S.chan.unshift({id}):S.chan.push({id})}}}
+const aman=L=>L.filter(d=>!d.x&&!kenaAI(d));
+const list=()=>{if(view!==home)return aman(view.items);if(chip==FAV)return aman(fav);if(chip==WIDE)return aman(home.wide);
+ if(chip==AI){const f=fav.filter(d=>!d.x&&kenaAI(d)),h=new Set(f.map(d=>d.v));return[...f,...home.ai.filter(d=>!h.has(d.v))]}
+ const[n,re]=CHIPS[chip];return aman(re?home.items.filter(d=>re.test(d.t)||d.k?.includes(n)):home.items)};
 async function more(S=view,paksa=false){if(S.busy||S.done||S.err||(S===home&&chip==FAV))return;S.busy=true;S.katSudah=false;S.paksa=paksa;foot();const n=list().length,c=chip,used=S.calls;
- try{for(let k=0;k<8&&list().length-n<12&&!S.done&&S===view&&c==chip&&S.calls-used<2;k++){await step1(S);if(S===view)grid()}}catch(e){S.err=WHY[e]||WHY.net}
- S.busy=false;if(S===home&&home.items.length+home.wide.length&&home.items.length+home.wide.length<1500)write('drHome6',{at:born,s:home});if(S===view){grid();foot();nudge()}}
+ try{for(let k=0;k<12&&list().length-n<12&&!S.done&&S===view&&c==chip&&S.calls-used<2;k++){await step1(S);if(S===view)grid()}}catch(e){S.err=WHY[e]||WHY.net}
+ S.busy=false;if(S===home&&home.items.length+home.wide.length&&home.items.length+home.wide.length<1500)write('drHome8',{at:born,s:home});if(S===view){grid();foot();nudge()}}
 
 // ---------- Halaman depan ----------
 function card(d,cls,extra){const b=el('button',cls),p=el('span','pic'),im=el('img'),s=el('strong');im.alt='';im.loading='lazy';im.decoding='async';
@@ -195,10 +225,10 @@ function grid(reset){const L=list();if(reset||first!==L[0]||shown>L.length){$('g
  $('grid').append(...L.slice(shown).map((d,k)=>{const b=card(d,'card');return b}));shown=L.length;
  if(view.busy&&!shown)$('grid').append(...Array.from({length:6},()=>el('div','sk')));
  $('ttlGrid').hidden=view===home;$('ttlGrid').textContent=view.name;$('chips').hidden=$('hero').hidden=view!==home;
- const H=(home.items.length?home.items:home.err?CADANGAN:home.busy?[]:home.wide).slice(0,7),k=H.map(d=>d.v).join();if(k!=heroKey){heroKey=k;$('hero').replaceChildren(...H.map(d=>card(d)))}
+ const H=aman(home.items.length?home.items:home.err?CADANGAN:home.busy?[]:home.wide).slice(0,7),k=H.map(d=>d.v).join();if(k!=heroKey){heroKey=k;$('hero').replaceChildren(...H.map(d=>card(d)))}
  if(!H.length&&!home.busy)$('hero').hidden=true;else if(!H.length&&!$('hero').children.length)$('hero').append(...[1,2,3].map(()=>{const s=el('div','sk');s.style.cssText='flex:none;width:min(66vw,280px);aspect-ratio:9/12.5;border-radius:20px';return s}));
  $('seenBox').hidden=view!==home||!$('seen').children.length}
-function rowSeen(){const lihat=seen.filter(d=>!kenaAI(d));$('seen').replaceChildren(...lihat.map(d=>{const u=el('u');u.style.transform=`scaleX(${Math.min(1,d.at/(d.d||1))})`;return card(d,'',u)}));$('seenBox').hidden=view!==home||!$('seen').children.length}
+function rowSeen(){const lihat=aman(seen);$('seen').replaceChildren(...lihat.map(d=>{const u=el('u');u.style.transform=`scaleX(${Math.min(1,d.at/(d.d||1))})`;return card(d,'',u)}));$('seenBox').hidden=view!==home||!$('seen').children.length}
 function foot(){const m=$('more'),S=view;m.replaceChildren();const btn=(t,f)=>{const b=el('button','pill');b.textContent=t;b.onclick=f;m.append(b)};
  if(S===home&&chip==FAV){if(!list().length)m.textContent='Belum ada favorit. Tekan ikon hati saat menonton.';return}
  if(S.err){const p=el('p');p.style.marginBottom='12px';p.textContent=S.err;m.append(p);btn('Coba lagi',()=>{S.err='';S.noSearch=false;more(S)})}
@@ -217,11 +247,11 @@ let ytFail='',yt=null,ready=false,on=false,cur=null,playing=false,run=false,drag
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 const icon=()=>{$('pp').innerHTML=playing?PAUSE:PLAY;$('pp').setAttribute('aria-label',playing?'Jeda':'Putar')};
 let tirai=0;const buka=()=>{clearTimeout(tirai);$('box').classList.remove('muat')};
-function start(d){cur=d;$('box').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hq720.jpg)`;$('box').classList.add('muat');clearTimeout(tirai);tirai=setTimeout(buka,2000);$('box').classList.toggle('w',!!d.w);say(ready?'':ytFail||'Memuat pemutar.');$('ttl').textContent=d.t;$('blur').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hqdefault.jpg)`;$('fav').setAttribute('aria-pressed',fav.some(f=>f.v==d.v));
+function start(d){cur=d;$('box').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hq720.jpg)`;$('box').classList.add('muat');clearTimeout(tirai);tirai=setTimeout(buka,2000);$('box').classList.toggle('w',!!d.w);$('player').classList.toggle('lebar',!!d.w);if(!d.w)besarkan(false);say(ready?'':ytFail||'Memuat pemutar.');$('ttl').textContent=d.t;$('blur').style.backgroundImage=`url(https://i.ytimg.com/vi/${d.v}/hqdefault.jpg)`;$('fav').setAttribute('aria-pressed',fav.some(f=>f.v==d.v));
  const s=seen.find(x=>x.v==d.v),t=s&&s.at<(s.d||0)-8?s.at:0;base=t;dur=d.d||s?.d||0;run=playing=false;icon();if(ready)yt.loadVideoById({videoId:d.v,startSeconds:t});
  const L=list(),i=L.findIndex(x=>x.v==d.v);if(i>L.length-6)more()}
 function open(d){if(on)return;on=true;$('player').classList.add('on');$('home').inert=true;document.body.style.overflow='hidden';history.pushState({p:1},'');$('player').classList.add('clean');setFull(true);clearTimeout(stuck);stuck=setTimeout(()=>{if(on&&!playing)peek()},4000);start(d);requestAnimationFrame(frame);setTimeout(()=>{if(on)document.body.classList.add('main')},220)}
-function shut(){if(!on)return;keep();on=false;document.body.classList.remove('main');if(ready)yt.stopVideo();playing=run=false;clearTimeout(hide);clearTimeout(stuck);panel(false);$('player').classList.remove('on');setTimeout(()=>{if(!on)$('player').classList.remove('clean','ganti')},250);if(full)setFull(false);$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';const y=$('chips').getBoundingClientRect().top;rowSeen();if(chip==FAV)grid(true),foot();if(scrollY>0)scrollBy({top:$('chips').getBoundingClientRect().top-y,behavior:'instant'})}
+function shut(){if(!on)return;keep();on=false;document.body.classList.remove('main');if(ready)yt.stopVideo();playing=run=false;clearTimeout(hide);clearTimeout(stuck);panel(false);$('player').classList.remove('on');setTimeout(()=>{if(!on){$('player').classList.remove('clean','ganti');besarkan(false)}},250);if(full)setFull(false);$('player').style.transform='';$('home').inert=false;document.body.style.overflow='';const y=$('chips').getBoundingClientRect().top;rowSeen();if(chip==FAV)grid(true),foot();if(scrollY>0)scrollBy({top:$('chips').getBoundingClientRect().top-y,behavior:'instant'})}
 addEventListener('popstate',shut);const close=()=>history.state?.p?history.back():shut();
 function step(n){const L=list();if(!L.length)return;keep();const i=L.findIndex(x=>x.v==cur.v),d=L[i<0?0:(i+n+L.length)%L.length];
  start(d)}
@@ -264,6 +294,12 @@ $('player').addEventListener('click',e=>{if(e.composedPath().some(n=>/^(BUTTON|I
  if($('player').classList.contains('clean'))return peek();clearTimeout(hide);panel(false);$('player').classList.add('clean')});$('player').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&(e.movementX||e.movementY))peek()});$('player').addEventListener('keydown',peek);
 // Matikan subtitle otomatis. Subtitle yang menempel di gambar videonya tidak ikut hilang.
 function noCC(){try{yt.unloadModule?.('captions');yt.setOption?.('captions','track',{})}catch{}}
+// ---------- Perbesar untuk layar lebar ----------
+function ukur(){const a=$('stage').getBoundingClientRect(),b=$('box'),W=innerWidth,H=innerHeight;if(!b.offsetWidth)return;
+ b.style.setProperty('--z',Math.min(W/b.offsetWidth,H/b.offsetHeight));b.style.setProperty('--tx',W/2-a.left-a.width/2+'px');b.style.setProperty('--ty',H/2-a.top-a.height/2+'px')}
+function besarkan(v){if(v)ukur();$('player').classList.toggle('besar',v);$('zoom').setAttribute('aria-pressed',v);$('zoom').setAttribute('aria-label',v?'Kembali ke ukuran biasa':'Perbesar')}
+$('zoom').onclick=()=>{const v=!$('player').classList.contains('besar');besarkan(v);if(v){clearTimeout(hide);panel(false);$('player').classList.add('clean')}};
+addEventListener('resize',()=>{if($('player').classList.contains('besar'))requestAnimationFrame(ukur)});
 // ---------- Resolusi ----------
 // Pemutar memilih resolusi dari ukurannya sendiri, jadi ukurannya yang diubah lalu ditampilkan pas layar
 const SIZE={low:.7,auto:1,high:1.6},QN={tiny:'144p',small:'240p',medium:'360p',large:'480p',hd720:'720p',hd1080:'1080p',hd1440:'1440p',hd2160:'2160p',highres:'di atas 2160p'};
@@ -281,6 +317,10 @@ addEventListener('keydown',e=>{if(!on||e.target.id=='seek')return;if(e.key=='Esc
 if(history.state?.p)history.replaceState(null,'');
 // Posisi daftar diatur sendiri supaya tidak loncat saat drama ditutup
 try{history.scrollRestoration='manual'}catch{}
+async function periksa(){const L=[...fav,...seen].filter(d=>!d.p||!d.m),ids=[...new Set(L.map(d=>d.v))].slice(0,50);if(!ids.length)return;
+ try{const j=await api('videos',{part:'snippet',id:ids.join(),maxResults:50});for(const x of j.items||[])for(const d of L)if(d.v==x.id){d.m=1;d.p=Date.parse(x.snippet.publishedAt)||0;const a=jenisAI(x);if(a)d.a=a;if(nilaiDrama(x,!!d.w)<DRAMA_MIN)d.x=1}
+  write('drFav',fav);write('drSeen',seen);if(!on){rowSeen();if(chip==FAV||chip==AI)grid(true),foot()}}catch{}}
+periksa();
 icon();rowSeen();grid();foot();if(!home.items.length&&!home.wide.length)more();
 }
 </script></body></html>
